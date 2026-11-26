@@ -2,6 +2,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./SlideShow.css";
 import { getAuthenticationToken } from "./Security";
+import { version } from "../package.json";
 
 type Picture = {
     url: string;
@@ -92,11 +93,16 @@ class SlideShow {
     private shuffle = !new URLSearchParams(location.search).has("shuffle") ||
         new URLSearchParams(location.search).get("shuffle") === "true";
     private touch?: { x: number; id: number };
-    private readonly header = element("h1", "header h4 text-white");
+    private versionClickCount = 0;
+    private lastVersionClick = 0;
+    private versionHideTimer?: number;
     private readonly info = element("div", "slideshow-info text-white");
     private readonly footer = element("footer", "footer");
-    private readonly datePreview = element("div", "footerdate small text-white");
     private readonly controls = element("div", "controls");
+    private readonly pictureCount = element("span", "picture-count text-white small");
+    private readonly controlButtons = element("div", "control-buttons");
+    private readonly versionLabel = element("div", "version", `v${version}`);
+    private readonly versionTrigger = element("div", "version-trigger");
     private readonly status = element("p", "status");
     private readonly playButton = this.button("", "bi-pause-fill", () => this.togglePlayback());
     private readonly shuffleButton = this.button("", "bi-shuffle", () => this.toggleShuffle());
@@ -145,18 +151,15 @@ class SlideShow {
 
     private render(): void {
         document.body.replaceChildren();
-        document.body.append(this.header);
-        this.controls.append(
+        this.controlButtons.append(
             this.button(text.previous, "bi-chevron-left", () => this.move(-1)),
             this.button(text.next, "bi-chevron-right", () => this.move(1)),
             this.shuffleButton, this.playButton,
         );
-        this.footer.append(this.controls, this.info, this.datePreview);
-        document.body.append(this.footer, this.status);
-        this.controls.addEventListener("click", event => event.stopPropagation());
-        this.footer.addEventListener("click", event => this.seek(event.clientX));
-        this.footer.addEventListener("mousemove", event => this.preview(event.clientX));
-        this.footer.addEventListener("mouseleave", () => { this.datePreview.textContent = ""; });
+        this.controls.append(this.pictureCount, this.controlButtons);
+        this.footer.append(this.controls, this.info);
+        this.versionTrigger.setAttribute("aria-hidden", "true");
+        document.body.append(this.footer, this.status, this.versionLabel, this.versionTrigger);
         document.addEventListener("keydown", event => {
             if (event.key === "ArrowLeft") this.move(-1);
             if (event.key === "ArrowRight") this.move(1);
@@ -177,14 +180,30 @@ class SlideShow {
         }, { passive: true });
         document.addEventListener("touchcancel", () => { this.touch = undefined; }, { passive: true });
         document.addEventListener("click", event => {
+            if (event.target !== this.versionTrigger) this.versionClickCount = 0;
             if (event.target === document.body || event.target === document.documentElement) {
                 document.body.classList.toggle("controls-hidden");
             }
         });
+        this.versionTrigger.addEventListener("click", () => this.handleVersionClick());
         window.addEventListener("resize", () => this.updatePicture());
         this.updateControls();
         this.updatePicture();
         this.schedule();
+    }
+
+    private handleVersionClick(): void {
+        const now = Date.now();
+        this.versionClickCount = now - this.lastVersionClick <= 1000 ? this.versionClickCount + 1 : 1;
+        this.lastVersionClick = now;
+        if (this.versionClickCount !== 3) return;
+        this.versionClickCount = 0;
+        this.versionLabel.style.visibility = "visible";
+        if (this.versionHideTimer !== undefined) window.clearTimeout(this.versionHideTimer);
+        this.versionHideTimer = window.setTimeout(() => {
+            this.versionLabel.style.visibility = "hidden";
+            this.versionHideTimer = undefined;
+        }, 5000);
     }
 
     private orderPictures(): void {
@@ -205,7 +224,7 @@ class SlideShow {
 
     private updatePicture(): void {
         const picture = this.pictures[this.index];
-        this.header.textContent = `${text.title} ${picture ? this.index + 1 : 0}/${this.pictures.length}`;
+        this.pictureCount.textContent = `${picture ? this.index + 1 : 0} / ${this.pictures.length}`;
         if (!picture) {
             this.info.textContent = text.empty;
             this.fitInfo();
@@ -272,7 +291,6 @@ class SlideShow {
 
     private toggleShuffle(): void {
         this.shuffle = !this.shuffle;
-        this.datePreview.textContent = "";
         const url = new URL(location.href);
         url.searchParams.set("shuffle", String(this.shuffle));
         history.replaceState(null, "", url);
@@ -281,24 +299,6 @@ class SlideShow {
         this.updateControls();
         this.updatePicture();
         this.schedule();
-    }
-
-    private timelineIndex(clientX: number): number {
-        const rect = this.footer.getBoundingClientRect();
-        return Math.max(0, Math.min(this.pictures.length - 1, Math.round(((clientX - rect.left) / rect.width) * this.pictures.length)));
-    }
-
-    private seek(clientX: number): void {
-        if (this.shuffle || this.pictures.length < 2) return;
-        this.index = this.timelineIndex(clientX);
-        this.updatePicture();
-        this.schedule();
-    }
-
-    private preview(clientX: number): void {
-        if (this.shuffle || this.pictures.length < 2) return;
-        this.datePreview.textContent = formatDate(this.pictures[this.timelineIndex(clientX)].date);
-        this.datePreview.style.left = `${Math.max(0, Math.min(window.innerWidth - this.datePreview.offsetWidth, clientX - this.datePreview.offsetWidth / 2))}px`;
     }
 }
 

@@ -8,10 +8,12 @@ and, when authenticated as a family user, family pictures provided by the API.
 
 Pictures advance at the interval supplied by the API. Use the controls to pause
 or resume playback, move between pictures, or toggle random order. The arrow
-keys and horizontal swipes also navigate pictures. In chronological mode, click
-the footer to select a picture and hover over it to preview dates. Click the
+keys and horizontal swipes also navigate pictures. Pictures are displayed at
+their natural size, centered and cropped when larger than the screen. Click the
 background to hide or show the controls. Long captions shrink to fit; if they
-still exceed the available space, scroll within the footer to read them.
+still exceed the available space, scroll within the footer to read them. Click
+or tap the bottom-left corner three times, with no more than one second between
+taps, to show the application version for five seconds.
 
 Random order is enabled by default; `?shuffle=false` starts in chronological
 order. The slideshow always runs without a navigation menu, cookie banner, or

@@ -10,17 +10,8 @@ body {
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-    background: #000 center center / cover no-repeat fixed;
+    background: #000 center center / auto no-repeat fixed;
     color: white;
-}
-
-.header {
-    position: fixed;
-    top: 5pt;
-    left: 5pt;
-    margin: 0;
-    padding: 2pt;
-    background: black;
 }
 
 .footer {
@@ -44,23 +35,46 @@ body {
     font-size: clamp(1rem, 2vw, 1.5rem);
 }
 
-.footerdate {
-    position: absolute;
-    bottom: 100%;
-    background: black;
-    pointer-events: none;
-}
-
 .controls {
     position: absolute;
+    left: 5px;
     right: 5px;
     bottom: calc(100% + 2px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.control-buttons {
     display: flex;
     gap: 6px;
 }
 
 .control {
     min-width: 36px;
+}
+
+.version {
+    position: fixed;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    visibility: hidden;
+    padding: 2px 4px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #aaa;
+    font: 12px sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.version-trigger {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 64px;
+    height: 64px;
+    touch-action: manipulation;
 }
 
 .greyed-out {
@@ -76,7 +90,7 @@ body {
     padding: 0.5rem;
 }
 
-.controls-hidden .header, .controls-hidden .controls, .controls-hidden .footer {
+.controls-hidden .controls, .controls-hidden .footer {
     visibility: hidden;
 }
 
