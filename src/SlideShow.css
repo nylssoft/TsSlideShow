@@ -1,0 +1,82 @@
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    background: #000 center center / cover no-repeat fixed;
+    color: white;
+}
+
+.header {
+    position: fixed;
+    top: 5pt;
+    left: 5pt;
+    margin: 0;
+    padding: 2pt;
+    background: black;
+}
+
+.footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-height: 35vh;
+    max-height: 35dvh;
+    background: black;
+    text-align: center;
+}
+
+.slideshow-info {
+    padding: 4px;
+    max-height: 35vh;
+    max-height: 35dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    font-size: clamp(1rem, 2vw, 1.5rem);
+}
+
+.footerdate {
+    position: absolute;
+    bottom: 100%;
+    background: black;
+    pointer-events: none;
+}
+
+.controls {
+    position: absolute;
+    right: 5px;
+    bottom: calc(100% + 2px);
+    display: flex;
+    gap: 6px;
+}
+
+.control {
+    min-width: 36px;
+}
+
+.greyed-out {
+    opacity: 0.5;
+}
+
+.status {
+    position: fixed;
+    top: 50px;
+    left: 5pt;
+    margin: 0;
+    max-width: calc(100% - 10pt);
+    padding: 0.5rem;
+}
+
+.controls-hidden .header, .controls-hidden .controls, .controls-hidden .footer {
+    visibility: hidden;
+}
+
