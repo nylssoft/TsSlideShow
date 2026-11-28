@@ -10,13 +10,21 @@ Pictures advance at the interval supplied by the API. Use the controls to pause
 or resume playback, move between pictures, or toggle random order. The arrow
 keys and horizontal swipes also navigate pictures. Pictures are displayed at
 their natural size, centered and cropped when larger than the screen. Click the
-background to hide or show the controls. Long captions shrink to fit; if they
-still exceed the available space, scroll within the footer to read them. Click
-or tap the bottom-left corner three times, with no more than one second between
-taps, to show the application version for five seconds.
+fit icon to show the full, uncropped picture, and click it again to return to
+the original view. When both 4:3 and 16:9 formats are available, the format
+closest to the screen's proportions is selected automatically in either view.
+The selected view, shuffle setting, and last displayed picture are saved in the
+browser's local storage and restored on the next visit. If the picture is no
+longer available, the slideshow starts with the first available picture.
+Click the background to hide or show the controls. Long
+captions shrink to fit; if they still exceed the available space, scroll within
+the footer to read them. Click or tap the bottom-left corner three times, with
+no more than one second between taps, to show the application version for five
+seconds.
 
-Random order is enabled by default; `?shuffle=false` starts in chronological
-order. The slideshow always runs without a navigation menu, cookie banner, or
+Random order is disabled by default. An explicit `?shuffle=false` or
+`?shuffle=true` overrides and saves the shuffle setting for that visit. The
+slideshow always runs without a navigation menu, cookie banner, or
 user profile. Labels and dates use TsMynaPortal's saved language from local
 storage when available, otherwise the browser language (English or German).
 

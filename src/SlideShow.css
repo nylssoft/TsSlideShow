@@ -10,8 +10,42 @@ body {
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-    background: #000 center center / auto no-repeat fixed;
+    background: #000;
     color: white;
+}
+
+.picture {
+    position: fixed;
+    inset: 0;
+    background: center center / auto no-repeat;
+}
+
+.contain-mode {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.contain-mode .picture {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    background-size: contain;
+}
+
+.contain-mode .footer {
+    position: static;
+    flex: 0 0 auto;
+    max-height: none;
+}
+
+.contain-mode .controls {
+    position: static;
+}
+
+.contain-mode.controls-hidden .footer {
+    display: none;
 }
 
 .footer {

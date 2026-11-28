@@ -2,6 +2,8 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "./SlideShow.css";
 import { getAuthenticationToken } from "./Security";
+import { pictureUrl } from "./PictureFormat";
+import { readSlideshowState, saveLastPicture, savePictureFit, saveShuffle } from "./SlideShowStorage";
 import { version } from "../package.json";
 
 type Picture = {
@@ -21,6 +23,7 @@ const translations = {
         empty: "No pictures available.", error: "Could not load the slideshow.",
         authError: "Authentication could not be checked; showing public pictures.",
         pictureInfo: "Picture information",
+        showFullPicture: "Show full picture", fillScreen: "Return to cropped view",
     },
     de: {
         title: "Bildergalerie", previous: "Vorheriges Bild", next: "Nächstes Bild",
@@ -29,6 +32,7 @@ const translations = {
         empty: "Keine Bilder verfügbar.", error: "Die Bildergalerie konnte nicht geladen werden.",
         authError: "Die Anmeldung konnte nicht geprüft werden; öffentliche Bilder werden angezeigt.",
         pictureInfo: "Bildinformationen",
+        showFullPicture: "Ganzes Bild anzeigen", fillScreen: "Zurück zur beschnittenen Ansicht",
     },
 };
 
@@ -85,17 +89,21 @@ function formatDate(value: string | null | undefined): string {
 }
 
 class SlideShow {
+    private readonly savedState = readSlideshowState();
     private pictures: Picture[] = [];
     private index = 0;
     private interval = 0;
     private timer?: number;
     private playing = true;
-    private shuffle = !new URLSearchParams(location.search).has("shuffle") ||
-        new URLSearchParams(location.search).get("shuffle") === "true";
+    private showFullPicture = this.savedState.showFullPicture;
+    private lastRecordedPicture?: string;
+    private readonly shuffleParameter = new URLSearchParams(location.search).get("shuffle");
+    private shuffle = this.shuffleParameter === null ? this.savedState.shuffle : this.shuffleParameter === "true";
     private touch?: { x: number; id: number };
     private versionClickCount = 0;
     private lastVersionClick = 0;
     private versionHideTimer?: number;
+    private readonly picture = element("div", "picture");
     private readonly info = element("div", "slideshow-info text-white");
     private readonly footer = element("footer", "footer");
     private readonly controls = element("div", "controls");
@@ -106,8 +114,10 @@ class SlideShow {
     private readonly status = element("p", "status");
     private readonly playButton = this.button("", "bi-pause-fill", () => this.togglePlayback());
     private readonly shuffleButton = this.button("", "bi-shuffle", () => this.toggleShuffle());
+    private readonly fitButton = this.button("", "bi-arrows-angle-contract", () => this.togglePictureFit());
 
     public async start(): Promise<void> {
+        if (this.shuffleParameter !== null) saveShuffle(this.shuffle);
         let token: string | undefined;
         try {
             token = await getAuthenticationToken();
@@ -120,6 +130,8 @@ class SlideShow {
             this.pictures = model.pictures;
             this.interval = model.interval;
             this.orderPictures();
+            const savedIndex = this.pictures.findIndex(picture => picture.url === this.savedState.lastPicture);
+            if (savedIndex >= 0) this.index = savedIndex;
         } catch (error) {
             console.error("Could not load slideshow:", error);
             this.showStatus(text.error);
@@ -151,15 +163,16 @@ class SlideShow {
 
     private render(): void {
         document.body.replaceChildren();
+        document.body.classList.toggle("contain-mode", this.showFullPicture);
         this.controlButtons.append(
             this.button(text.previous, "bi-chevron-left", () => this.move(-1)),
             this.button(text.next, "bi-chevron-right", () => this.move(1)),
-            this.shuffleButton, this.playButton,
+            this.shuffleButton, this.playButton, this.fitButton,
         );
         this.controls.append(this.pictureCount, this.controlButtons);
         this.footer.append(this.controls, this.info);
         this.versionTrigger.setAttribute("aria-hidden", "true");
-        document.body.append(this.footer, this.status, this.versionLabel, this.versionTrigger);
+        document.body.append(this.picture, this.footer, this.status, this.versionLabel, this.versionTrigger);
         document.addEventListener("keydown", event => {
             if (event.key === "ArrowLeft") this.move(-1);
             if (event.key === "ArrowRight") this.move(1);
@@ -181,7 +194,7 @@ class SlideShow {
         document.addEventListener("touchcancel", () => { this.touch = undefined; }, { passive: true });
         document.addEventListener("click", event => {
             if (event.target !== this.versionTrigger) this.versionClickCount = 0;
-            if (event.target === document.body || event.target === document.documentElement) {
+            if (event.target === this.picture || event.target === document.body || event.target === document.documentElement) {
                 document.body.classList.toggle("controls-hidden");
             }
         });
@@ -230,8 +243,12 @@ class SlideShow {
             this.fitInfo();
             return;
         }
-        const url = window.innerWidth / window.innerHeight < 1.7 && picture.url43 ? picture.url43 : picture.url;
-        document.body.style.backgroundImage = `url(${JSON.stringify(url)})`;
+        const url = pictureUrl(picture.url, picture.url43, window.innerWidth, window.innerHeight);
+        this.picture.style.backgroundImage = `url(${JSON.stringify(url)})`;
+        if (picture.url !== this.lastRecordedPicture) {
+            saveLastPicture(picture.url);
+            this.lastRecordedPicture = picture.url;
+        }
         const caption = [picture.summary, picture.city, picture.country, formatDate(picture.date)].filter(Boolean).join(" // ");
         if (this.info.textContent !== caption) {
             this.info.textContent = caption;
@@ -266,6 +283,10 @@ class SlideShow {
         this.labelButton(this.shuffleButton, this.shuffle ? text.shuffleOff : text.shuffleOn);
         this.shuffleButton.classList.toggle("greyed-out", !this.shuffle);
         this.shuffleButton.setAttribute("aria-pressed", String(this.shuffle));
+        this.labelButton(this.fitButton, this.showFullPicture ? text.fillScreen : text.showFullPicture);
+        const fitIcon = this.fitButton.querySelector("i");
+        if (fitIcon) fitIcon.className = `bi ${this.showFullPicture ? "bi-arrows-angle-expand" : "bi-arrows-angle-contract"}`;
+        this.fitButton.setAttribute("aria-pressed", String(this.showFullPicture));
     }
 
     private schedule(): void {
@@ -289,8 +310,17 @@ class SlideShow {
         this.schedule();
     }
 
+    private togglePictureFit(): void {
+        this.showFullPicture = !this.showFullPicture;
+        savePictureFit(this.showFullPicture);
+        document.body.classList.toggle("contain-mode", this.showFullPicture);
+        this.updateControls();
+        this.updatePicture();
+    }
+
     private toggleShuffle(): void {
         this.shuffle = !this.shuffle;
+        saveShuffle(this.shuffle);
         const url = new URL(location.href);
         url.searchParams.set("shuffle", String(this.shuffle));
         history.replaceState(null, "", url);
