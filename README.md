@@ -26,7 +26,7 @@ valid date appear under "Undated". Enabling random order closes and disables the
 timeline. The timeline starts closed on each visit.
 Click the background to hide or show the controls. Long
 captions shrink to fit; if they still exceed the available space, scroll within
-the footer to read them. Click or tap the bottom-left corner three times, with
+the footer to read them. Click or tap the upper-left corner three times, with
 no more than one second between taps, to show the application version in the
 upper-left corner for five seconds.
 

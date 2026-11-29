@@ -177,7 +177,7 @@ body {
 
 .version-trigger {
     position: fixed;
-    bottom: 0;
+    top: 0;
     left: 0;
     width: 64px;
     height: 64px;
