@@ -1,5 +1,4 @@
 const viewKey = "tsslideshow-view";
-const pictureKey = "tsslideshow-picture";
 const shuffleKey = "tsslideshow-shuffle";
 
 function read(key: string): string | null {
@@ -19,24 +18,20 @@ function write(key: string, value: string): void {
     }
 }
 
-export function readSlideshowState(): { showFullPicture: boolean; lastPicture: string | null; shuffle: boolean } {
+export function readSlideshowState(): { showFullPicture: boolean; shuffle: boolean } {
+    const view = read(viewKey);
     const shuffle = read(shuffleKey);
     if (shuffle !== null && shuffle !== "true" && shuffle !== "false") {
         console.error(`Invalid saved ${shuffleKey}:`, shuffle);
     }
     return {
-        showFullPicture: read(viewKey) === "contain",
-        lastPicture: read(pictureKey),
+        showFullPicture: view === null || view === "contain",
         shuffle: shuffle === "true",
     };
 }
 
 export function savePictureFit(showFullPicture: boolean): void {
     write(viewKey, showFullPicture ? "contain" : "cropped");
-}
-
-export function saveLastPicture(url: string): void {
-    write(pictureKey, url);
 }
 
 export function saveShuffle(shuffle: boolean): void {

@@ -88,11 +88,84 @@ body {
     min-width: 36px;
 }
 
+.timeline-open {
+    --timeline-width: clamp(112px, 18vw, 180px);
+}
+
+.timeline-open:not(.controls-hidden) .picture,
+.timeline-open:not(.controls-hidden) .footer {
+    right: var(--timeline-width);
+}
+
+.timeline-open.contain-mode:not(.controls-hidden) .picture,
+.timeline-open.contain-mode:not(.controls-hidden) .footer {
+    margin-right: var(--timeline-width);
+}
+
+.timeline-open .controls {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.timeline-open .control-buttons {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.timeline {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: var(--timeline-width);
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #171717;
+    border-left: 1px solid #555;
+}
+
+.timeline-year {
+    margin: 12px 0 4px;
+    font-size: 1rem;
+    color: #aaa;
+}
+
+.timeline-month {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 4px;
+    border: 0;
+    border-left: 2px solid #555;
+    background: transparent;
+    color: white;
+    font-size: 0.875rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.timeline-month:hover,
+.timeline-month:focus-visible {
+    background: #333;
+}
+
+.timeline-month[aria-current] {
+    border-left-color: white;
+    background: #444;
+}
+
+.timeline-count {
+    color: #bbb;
+    font-size: 0.75rem;
+}
+
 .version {
     position: fixed;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
+    top: 8px;
+    left: 8px;
     visibility: hidden;
     padding: 2px 4px;
     background: rgba(0, 0, 0, 0.75);
@@ -124,7 +197,7 @@ body {
     padding: 0.5rem;
 }
 
-.controls-hidden .controls, .controls-hidden .footer {
+.controls-hidden .controls, .controls-hidden .footer, .controls-hidden .timeline {
     visibility: hidden;
 }
 

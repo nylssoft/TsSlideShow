@@ -8,19 +8,27 @@ and, when authenticated as a family user, family pictures provided by the API.
 
 Pictures advance at the interval supplied by the API. Use the controls to pause
 or resume playback, move between pictures, or toggle random order. The arrow
-keys and horizontal swipes also navigate pictures. Pictures are displayed at
-their natural size, centered and cropped when larger than the screen. Click the
-fit icon to show the full, uncropped picture, and click it again to return to
-the original view. When both 4:3 and 16:9 formats are available, the format
+keys and horizontal swipes also navigate pictures. By default, the full picture
+is scaled to fit above the footer. Click the fit icon to display pictures at
+their natural size, centered and cropped when larger than the screen, and click
+it again to show the full picture. When both 4:3 and 16:9 formats are available, the format
 closest to the screen's proportions is selected automatically in either view.
-The selected view, shuffle setting, and last displayed picture are saved in the
-browser's local storage and restored on the next visit. If the picture is no
-longer available, the slideshow starts with the first available picture.
+The selected view and shuffle setting are saved in the browser's local storage
+and restored on the next visit. The last displayed picture and picture count
+are not saved; each visit starts at the beginning.
+In chronological order, newer dated pictures appear first; in random
+order, the first picture is chosen randomly.
+With random order disabled, the timeline button opens a scrollable timeline on
+the right edge, grouped by year and month with the newest dates at the top.
+Select a month to jump to its first picture; playback continues through the
+complete slideshow. The current month is highlighted, and pictures without a
+valid date appear under "Undated". Enabling random order closes and disables the
+timeline. The timeline starts closed on each visit.
 Click the background to hide or show the controls. Long
 captions shrink to fit; if they still exceed the available space, scroll within
 the footer to read them. Click or tap the bottom-left corner three times, with
-no more than one second between taps, to show the application version for five
-seconds.
+no more than one second between taps, to show the application version in the
+upper-left corner for five seconds.
 
 Random order is disabled by default. An explicit `?shuffle=false` or
 `?shuffle=true` overrides and saves the shuffle setting for that visit. The

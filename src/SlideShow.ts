@@ -3,7 +3,8 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import "./SlideShow.css";
 import { getAuthenticationToken } from "./Security";
 import { pictureUrl } from "./PictureFormat";
-import { readSlideshowState, saveLastPicture, savePictureFit, saveShuffle } from "./SlideShowStorage";
+import { groupPicturesByMonth } from "./PictureTimeline";
+import { readSlideshowState, savePictureFit, saveShuffle } from "./SlideShowStorage";
 import { version } from "../package.json";
 
 type Picture = {
@@ -24,6 +25,8 @@ const translations = {
         authError: "Authentication could not be checked; showing public pictures.",
         pictureInfo: "Picture information",
         showFullPicture: "Show full picture", fillScreen: "Return to cropped view",
+        showTimeline: "Show timeline", hideTimeline: "Hide timeline", timeline: "Picture timeline",
+        timelineUnavailable: "Timeline requires random order to be disabled", undated: "Undated",
     },
     de: {
         title: "Bildergalerie", previous: "Vorheriges Bild", next: "Nächstes Bild",
@@ -33,6 +36,8 @@ const translations = {
         authError: "Die Anmeldung konnte nicht geprüft werden; öffentliche Bilder werden angezeigt.",
         pictureInfo: "Bildinformationen",
         showFullPicture: "Ganzes Bild anzeigen", fillScreen: "Zurück zur beschnittenen Ansicht",
+        showTimeline: "Zeitleiste anzeigen", hideTimeline: "Zeitleiste ausblenden", timeline: "Bilder nach Datum",
+        timelineUnavailable: "Zeitleiste nur ohne Zufallswiedergabe verfügbar", undated: "Ohne Datum",
     },
 };
 
@@ -96,9 +101,10 @@ class SlideShow {
     private timer?: number;
     private playing = true;
     private showFullPicture = this.savedState.showFullPicture;
-    private lastRecordedPicture?: string;
     private readonly shuffleParameter = new URLSearchParams(location.search).get("shuffle");
     private shuffle = this.shuffleParameter === null ? this.savedState.shuffle : this.shuffleParameter === "true";
+    private timelineVisible = false;
+    private timelineButtons: { button: HTMLButtonElement; indices: readonly number[] }[] = [];
     private touch?: { x: number; id: number };
     private versionClickCount = 0;
     private lastVersionClick = 0;
@@ -109,12 +115,14 @@ class SlideShow {
     private readonly controls = element("div", "controls");
     private readonly pictureCount = element("span", "picture-count text-white small");
     private readonly controlButtons = element("div", "control-buttons");
+    private readonly timeline = element("nav", "timeline");
     private readonly versionLabel = element("div", "version", `v${version}`);
     private readonly versionTrigger = element("div", "version-trigger");
     private readonly status = element("p", "status");
     private readonly playButton = this.button("", "bi-pause-fill", () => this.togglePlayback());
     private readonly shuffleButton = this.button("", "bi-shuffle", () => this.toggleShuffle());
     private readonly fitButton = this.button("", "bi-arrows-angle-contract", () => this.togglePictureFit());
+    private readonly timelineButton = this.button("", "bi-clock-history", () => this.toggleTimeline());
 
     public async start(): Promise<void> {
         if (this.shuffleParameter !== null) saveShuffle(this.shuffle);
@@ -130,8 +138,6 @@ class SlideShow {
             this.pictures = model.pictures;
             this.interval = model.interval;
             this.orderPictures();
-            const savedIndex = this.pictures.findIndex(picture => picture.url === this.savedState.lastPicture);
-            if (savedIndex >= 0) this.index = savedIndex;
         } catch (error) {
             console.error("Could not load slideshow:", error);
             this.showStatus(text.error);
@@ -167,17 +173,26 @@ class SlideShow {
         this.controlButtons.append(
             this.button(text.previous, "bi-chevron-left", () => this.move(-1)),
             this.button(text.next, "bi-chevron-right", () => this.move(1)),
-            this.shuffleButton, this.playButton, this.fitButton,
+            this.shuffleButton, this.playButton, this.fitButton, this.timelineButton,
         );
         this.controls.append(this.pictureCount, this.controlButtons);
         this.footer.append(this.controls, this.info);
         this.versionTrigger.setAttribute("aria-hidden", "true");
-        document.body.append(this.picture, this.footer, this.status, this.versionLabel, this.versionTrigger);
+        this.timeline.id = "picture-timeline";
+        this.timeline.setAttribute("aria-label", text.timeline);
+        this.timeline.hidden = true;
+        this.timelineButton.setAttribute("aria-controls", this.timeline.id);
+        document.body.append(this.picture, this.footer, this.timeline, this.status, this.versionLabel, this.versionTrigger);
+        this.renderTimeline();
         document.addEventListener("keydown", event => {
             if (event.key === "ArrowLeft") this.move(-1);
             if (event.key === "ArrowRight") this.move(1);
         });
         document.addEventListener("touchstart", event => {
+            if (event.target instanceof Node && this.timeline.contains(event.target)) {
+                this.touch = undefined;
+                return;
+            }
             if (event.changedTouches.length === 1) {
                 const touch = event.changedTouches[0];
                 this.touch = { x: touch.clientX, id: touch.identifier };
@@ -238,6 +253,7 @@ class SlideShow {
     private updatePicture(): void {
         const picture = this.pictures[this.index];
         this.pictureCount.textContent = `${picture ? this.index + 1 : 0} / ${this.pictures.length}`;
+        this.updateTimelineSelection();
         if (!picture) {
             this.info.textContent = text.empty;
             this.fitInfo();
@@ -245,10 +261,6 @@ class SlideShow {
         }
         const url = pictureUrl(picture.url, picture.url43, window.innerWidth, window.innerHeight);
         this.picture.style.backgroundImage = `url(${JSON.stringify(url)})`;
-        if (picture.url !== this.lastRecordedPicture) {
-            saveLastPicture(picture.url);
-            this.lastRecordedPicture = picture.url;
-        }
         const caption = [picture.summary, picture.city, picture.country, formatDate(picture.date)].filter(Boolean).join(" // ");
         if (this.info.textContent !== caption) {
             this.info.textContent = caption;
@@ -287,6 +299,60 @@ class SlideShow {
         const fitIcon = this.fitButton.querySelector("i");
         if (fitIcon) fitIcon.className = `bi ${this.showFullPicture ? "bi-arrows-angle-expand" : "bi-arrows-angle-contract"}`;
         this.fitButton.setAttribute("aria-pressed", String(this.showFullPicture));
+        this.labelButton(this.timelineButton, this.shuffle ? text.timelineUnavailable :
+            this.timelineVisible ? text.hideTimeline : text.showTimeline);
+        this.timelineButton.disabled = this.shuffle || this.pictures.length === 0;
+        this.timelineButton.setAttribute("aria-expanded", String(this.timelineVisible));
+        this.timelineButton.setAttribute("aria-pressed", String(this.timelineVisible));
+    }
+
+    private renderTimeline(): void {
+        this.timeline.replaceChildren();
+        this.timelineButtons = [];
+        if (this.shuffle) return;
+        const monthFormatter = new Intl.DateTimeFormat(language, { month: "long" });
+        let previousYear: number | null | undefined;
+        for (const group of groupPicturesByMonth(this.pictures)) {
+            if (group.year !== previousYear) {
+                this.timeline.append(element("h2", "timeline-year", group.year === null ? text.undated : String(group.year)));
+                previousYear = group.year;
+            }
+            const label = group.month === null ? text.undated :
+                monthFormatter.format(new Date(2000, group.month, 1));
+            const button = element("button", "timeline-month");
+            button.type = "button";
+            button.setAttribute("aria-label", `${label}${group.year === null ? "" : ` ${group.year}`} (${group.indices.length})`);
+            button.append(element("span", "", label), element("span", "timeline-count", String(group.indices.length)));
+            button.addEventListener("click", () => {
+                this.index = group.indices[0];
+                this.updatePicture();
+                this.schedule();
+            });
+            this.timeline.append(button);
+            this.timelineButtons.push({ button, indices: group.indices });
+        }
+    }
+
+    private updateTimelineSelection(): void {
+        for (const { button, indices } of this.timelineButtons) {
+            const selected = indices.includes(this.index);
+            const wasSelected = button.hasAttribute("aria-current");
+            if (selected) button.setAttribute("aria-current", "date");
+            else button.removeAttribute("aria-current");
+            if (selected && !wasSelected && this.timelineVisible) {
+                button.scrollIntoView({ block: "nearest" });
+            }
+        }
+    }
+
+    private toggleTimeline(): void {
+        if (this.timelineButton.disabled) return;
+        this.timelineVisible = !this.timelineVisible;
+        this.timeline.hidden = !this.timelineVisible;
+        document.body.classList.toggle("timeline-open", this.timelineVisible);
+        this.updateControls();
+        this.updatePicture();
+        if (this.timelineVisible) this.timeline.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
     }
 
     private schedule(): void {
@@ -320,12 +386,16 @@ class SlideShow {
 
     private toggleShuffle(): void {
         this.shuffle = !this.shuffle;
+        this.timelineVisible = false;
+        this.timeline.hidden = true;
+        document.body.classList.remove("timeline-open");
         saveShuffle(this.shuffle);
         const url = new URL(location.href);
         url.searchParams.set("shuffle", String(this.shuffle));
         history.replaceState(null, "", url);
         this.orderPictures();
         this.index = 0;
+        this.renderTimeline();
         this.updateControls();
         this.updatePicture();
         this.schedule();
