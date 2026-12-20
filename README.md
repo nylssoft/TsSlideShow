@@ -33,8 +33,9 @@ upper-left corner for five seconds.
 Random order is disabled by default. An explicit `?shuffle=false` or
 `?shuffle=true` overrides and saves the shuffle setting for that visit. The
 slideshow always runs without a navigation menu, cookie banner, or
-user profile. Labels and dates use TsMynaPortal's saved language from local
-storage when available, otherwise the browser language (English or German).
+user profile. Labels and dates use TsMynaPortal's current language in the same
+tab and origin when available; otherwise they use the saved legacy language or
+the browser language (English or German).
 
 The client uses an existing portal session or attempts to renew a long-lived
 token. If PIN or second-factor authentication is required, it stays on the

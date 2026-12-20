@@ -5,6 +5,7 @@ import { getAuthenticationToken } from "./Security";
 import { pictureUrl } from "./PictureFormat";
 import { groupPicturesByMonth } from "./PictureTimeline";
 import { readSlideshowState, savePictureFit, saveShuffle } from "./SlideShowStorage";
+import { getLanguage } from "./LanguagePreference";
 import { version } from "../package.json";
 
 type Picture = {
@@ -40,16 +41,6 @@ const translations = {
         timelineUnavailable: "Zeitleiste nur ohne Zufallswiedergabe verfügbar", undated: "Ohne Datum",
     },
 };
-
-function getLanguage(): "en" | "de" {
-    try {
-        const locale = localStorage.getItem("locale") || navigator.language;
-        return locale.toLowerCase().startsWith("de") ? "de" : "en";
-    } catch (error) {
-        console.error("Could not read the saved language:", error);
-        return navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
-    }
-}
 
 const language = getLanguage();
 const text = translations[language];
